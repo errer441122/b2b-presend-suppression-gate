@@ -1,0 +1,38 @@
+name: Validate B2B Pre-Send Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run 90 unit tests and 48,000-recipient randomized check
+        run: |
+          node --test tests/regole.test.mjs
+          node tests/casuali.mjs
+
+      - name: Verify n8n workflow stays in sync with docs/regole.js
+        run: |
+          node workflows/costruisci.mjs
+          git diff --exit-code -- workflows
+
+      - name: Verify credit-note empirical note reproducibility
+        run: |
+          python prove/nota_di_credito.py > /dev/null
+          git diff --exit-code -- prove

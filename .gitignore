@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local scratch / logs
+*.log
+*.err.log
+*.bak
+*.zip
+_local-check*.png
+live-check*.png
+
+# Tooling
+.codex*
+.obsidian/
+**/.obsidian/
+
+# Personal application materials must never be committed to the portfolio
+CV_Riccardo Capanna*
+CV_Riccardo_Capanna_*
+Cover_Letter_*
+docs/application-specific/
+.cache/
+
+
