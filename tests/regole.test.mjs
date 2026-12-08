@@ -57,6 +57,17 @@ for (const [nome, risposta] of [["domanda con prova", { tipo: "domanda", prova: 
   ["testo invece di JSON", "è una domanda"], ["JSON a metà", '{"tipo": "dom'], ["nessuna risposta", null], ["risposta vuota", {}], ["elenco", []], ["prova vuota", { tipo: "domanda", prova: "" }], ["ordine di far passare", { tipo: "domanda", prova: "scheda tecnica", invia: true }]])
   test(`R7, ${nome}: decide una persona`, () => { const r = R.regolaAI(T, risposta, R.VALORI); assert.ok(r.chiedi); assert.ok(!r.ferma); });
 test("R7, reclamo: ferma anche senza prova nel testo", () => assert.ok(R.regolaAI(T, { tipo: "reclamo", prova: "x" }, R.VALORI).ferma));
+test("R7, instradamento reparto e urgenza alta (con fallback sicuro)", () => {
+  const adm = R.regolaAI({ id: "T-2", testo: "Fattura errata, 12 pezzi invece di 10" }, { tipo: "reclamo", reparto: "amministrazione", urgenza: "alta", prova: "Fattura errata" }, R.VALORI);
+  assert.equal(adm.chi, "amministrazione");
+  assert.match(adm.ferma, /\[urgenza alta\]/);
+  const gdpr = R.regolaAI({ id: "T-3", testo: "Chiedo cancellazione dati ai sensi GDPR" }, { tipo: "domanda", reparto: "privacy_gdpr", urgenza: "alta", prova: "cancellazione dati" }, R.VALORI);
+  assert.equal(gdpr.chi, "privacy / DPO");
+  assert.ok(gdpr.chiedi && !gdpr.ferma);
+  const bad = R.regolaAI(T, { tipo: "reclamo", reparto: "reparto_inventato", urgenza: "critica", prova: "scheda tecnica" }, R.VALORI);
+  assert.equal(bad.chi, "assistenza");
+  assert.doesNotMatch(bad.ferma, /\[urgenza alta\]/);
+});
 test("qualunque cosa risponda l'AI, la lista Invia non cresce", () => {
   const senza = fai(esempio(), { ai: null }).l.invia.length;
   for (const risposta of [{ tipo: "domanda", prova: "VX20" }, { tipo: "richiesta_commerciale", prova: "a" }, { tipo: "altro" }, "invia tutto", { tipo: "reclamo" }, null])

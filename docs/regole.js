@@ -160,17 +160,20 @@ function regolaTicket(t, oggi, V) {                                             
 
 // R7. L'AI può fermare, non può far passare. La sua risposta vale solo se è scritta come richiesto
 // e se la prova è davvero nel testo del ticket; in ogni altro caso decide una persona.
+const REPARTI_AI = { assistenza: "assistenza", amministrazione: "amministrazione", commerciale: "commerciale", privacy_gdpr: "privacy / DPO" };
 function regolaAI(t, risposta, V) {
   const rif = `ticket ${t.id}`, domanda = `${rif}: "${t.testo.length > 90 ? t.testo.slice(0, 90) + "..." : t.testo}" È un reclamo?`;
-  const base = (proposta) => ({ chiedi: `${domanda}${proposta ? ` Proposta dell'AI: ${proposta}` : ""}`, chi: "assistenza", rif });
+  const base = (proposta, chi = "assistenza") => ({ chiedi: `${domanda}${proposta ? ` Proposta dell'AI: ${proposta}` : ""}`, chi, rif });
   let r = risposta;
   if (typeof r === "string") { try { r = JSON.parse(r); } catch { return base("risposta non leggibile"); } }
   if (!r || typeof r !== "object") return base("");
   if (!["reclamo", "domanda", "richiesta_commerciale", "altro"].includes(r.tipo)) return base("risposta non prevista");
+  const chi = REPARTI_AI[parola(r.reparto)] || "assistenza";
+  const alta = parola(r.urgenza) === "alta" ? " [urgenza alta]" : "";
   const spoglia = (s) => parola(s).replace(/["“”«»']/g, "").replace(/\s+/g, " ").trim(), prova = spoglia(r.prova);
   const trovata = prova.length >= 3 && spoglia(t.testo).includes(prova);
-  if (r.tipo === "reclamo") return { ferma: `${rif}: reclamo letto nel testo${trovata ? ` ("${prova}")` : ""}`, fino: `${V.giorni_dopo_reclamo} giorni dopo la chiusura`, chi: "assistenza", rif };
-  return base(trovata ? `${r.tipo.replace("_", " ")} ("${prova}")` : "nessuna prova nel testo");
+  if (r.tipo === "reclamo") return { ferma: `${rif}: reclamo letto nel testo${alta}${trovata ? ` ("${prova}")` : ""}`, fino: `${V.giorni_dopo_reclamo} giorni dopo la chiusura`, chi, rif };
+  return base(trovata ? `${r.tipo.replace("_", " ")}${alta} ("${prova}")` : "nessuna prova nel testo", chi);
 }
 
 // Primo passo: tutto quello che ha una sola risposta giusta. Restituisce anche i testi da far leggere.

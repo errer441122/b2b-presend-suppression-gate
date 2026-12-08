@@ -3,7 +3,7 @@
 > **English summary (full README in Italian below)** · [Open the live tester](https://errer441122.github.io/b2b-presend-suppression-gate/?lang=en) · *Split out from [`ecommerce-cx-analytics`](https://github.com/errer441122/ecommerce-cx-analytics) so the B2B n8n operational gate and the Olist CX statistical analysis each have their own focused repository.*
 > - **Problem:** Before a B2B email send, marketing cannot see whether a contact's company has an open complaint, a late ERP order, or a revoked consent sitting in separate tools.
 > - **How it works:** An importable n8n workflow (plus a zero-install browser tester) runs 8 rules across four exports (recipients, consents, support tickets, ERP orders) and splits the list into *Send*, *Hold* (whole company by VAT/domain) and *Ask a person* — never emailing customers or editing CRM records.
-> - **AI guardrail & verification:** Local/OpenAI-compatible AI reads only uncategorised open tickets and **can only hold, never pass**. Verified on 48 dirty edge cases, 90 unit tests, 3,000 randomized 16-recipient sends (48,000 recipients), and n8n 2.48.7 test runs.
+> - **AI guardrail & verification:** Local or OpenAI-compatible AI reads only uncategorised open tickets, extracts structured triage metadata (`tipo`, `reparto` owner team, `urgenza`, verbatim `prova`), and **can only hold, never pass**. Verified on 48 dirty edge cases, 91 unit tests, 3,000 randomized 16-recipient sends (48,000 recipients), 30 hard multilingual tickets evaluated on both `qwen3.5:4b` and cloud `gpt-4o-mini`, and n8n 2.48.7 runs.
 
 **Problema.** La newsletter parte alle 11. Chi la prepara non vede che un cliente in lista ha un reclamo aperto, uno aspetta un ordine in ritardo e uno ha ritirato il permesso: sono tre programmi diversi.
 
@@ -17,7 +17,7 @@
 
 **[Provalo nel browser](https://errer441122.github.io/b2b-presend-suppression-gate/)** · [Workflow n8n](workflows/prima-dell-invio.n8n.json) · [Le regole, a parole](docs/regole.md) · [Analisi CX Olist (repo separato)](https://github.com/errer441122/ecommerce-cx-analytics)
 
-> **Dati inventati**: 48 destinatari, ognuno un caso sporco. La lettura dell'AI e il workflow n8n sono stati eseguiti davvero (con nodi di trigger/email sostituiti nei test locali, vedi `prove/n8n-2026-11-25.md`). In un'azienda non è ancora stato usato.
+> **Dati inventati e perimetro volutamente stretto:** i 48 destinatari e i 30 ticket sono casi simulati (pubblicare email, P.IVA e reclami reali di clienti violerebbe il GDPR art. 5/6). La lettura AI è ristretta di proposito ai soli ticket aperti senza categoria — classificando tipo, **reparto destinatario** (`assistenza`, `amministrazione`, `commerciale`, `privacy / DPO`), **urgenza** e citazione letterale — perché 7 controlli su 8 hanno una sola risposta deterministica e nei processi B2B governati l'AI non deve mai approvare un invio da sola. In un'azienda non è ancora stato usato.
 
 ## Le otto regole
 
@@ -29,16 +29,18 @@
 | **R4 Stessa azienda** | Partita IVA valida o dominio aziendale. Il solo nome non basta mai |
 | **R5 Ordine** | In ritardo: ferma tutta l'azienda fino alla consegna. Consegnato in ritardo: altri 7 giorni |
 | **R6 Ticket** | Reclamo aperto: ferma tutta l'azienda. Chiuso da poco: 7 giorni. Richiesta di catalogo: non ferma |
-| **R7 Testo da leggere** | Ticket aperto senza categoria: lo legge l'AI. Se è un reclamo ferma, altrimenti propone e decide una persona |
+| **R7 Testo da leggere** | Ticket aperto senza categoria: l'AI estrae tipo, reparto (`assistenza` / `amministrazione` / `commerciale` / `privacy / DPO`), urgenza e prova testuale. Se è reclamo ferma; altrimenti propone al reparto giusto e decide una persona |
 | **R8 Decisione** | Un motivo basta per fermare. Con un dubbio decide una persona. Passa solo chi non ha né motivi né dubbi |
 
 Il perché di ogni regola, e le stesse regole su HubSpot, Salesforce o un foglio: [`docs/regole.md`](docs/regole.md).
 
 ## Prove & CI
 
-- **90 unit test (`tests/regole.test.mjs`)**: 48 casi sporchi + 42 test su file mancanti/vecchi, risposte AI malformate/prompt-injection e parità 1:1 tra `docs/regole.js` e i nodi Code del workflow n8n.
+- **91 unit test (`tests/regole.test.mjs`)**: 48 casi sporchi + 43 test su file mancanti/vecchi, risposte AI malformate/prompt-injection, instradamento per reparto/urgenza con fallback sicuro e parità 1:1 tra `docs/regole.js` e i nodi Code del workflow n8n.
 - **Fuzz test (`tests/casuali.mjs`)**: 3.000 micro-invii casuali da 16 destinatari (48.000 destinatari totali) — 0 destinatari passati per errore con revoca, reclamo aperto o ordine in ritardo.
-- **Valutazione AI su 30 testi difficili (`ai/risultati.json`, `qwen3.5:4b`)**: 12/14 reclami fermati subito, 2/14 passati a revisione umana, 10/10 domande classificate correttamente, 0 falsi blocchi, 0 passati senza revisione.
+- **Valutazione AI su 30 testi difficili (IT/EN/DE) — locale vs cloud:**
+  - `qwen3.5:4b` ([`ai/risultati.json`](ai/risultati.json)): 12/14 reclami fermati subito, 10/10 domande classificate correttamente, 0 falsi blocchi, 0 passati senza revisione.
+  - `gpt-4o-mini` ([`ai/risultati-gpt4omini.json`](ai/risultati-gpt4omini.json), `2026-12-08`, con instradamento `reparto` + `urgenza`): 11/14 reclami fermati subito (6 marcati `[urgenza alta]`), 10/10 domande corrette, 0 falsi blocchi, 0 passati senza revisione — e 3 reclami sottili (inclusa contestazione fattura `AI-08` instradata a `amministrazione`) intercettati dal guardrail umano (*sarebbero passati se l'AI potesse approvare l'invio*).
 - **Evidenza empirica dietro due regole**:
   - Ordini in ritardo: su 95.639 recensioni reali Olist ([`ecommerce-cx-analytics`](https://github.com/errer441122/ecommerce-cx-analytics)), soddisfazione 82,7% in tempo vs 26,7% in ritardo.
   - Note di credito: analisi esplorativa in [`prove/nota-di-credito.md`](prove/nota-di-credito.md).
