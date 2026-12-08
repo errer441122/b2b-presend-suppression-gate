@@ -3,7 +3,7 @@
 > **English summary (full README in Italian below)** · [Open the live tester](https://errer441122.github.io/b2b-presend-suppression-gate/?lang=en) · *Split out from [`ecommerce-cx-analytics`](https://github.com/errer441122/ecommerce-cx-analytics) so the B2B n8n operational gate and the Olist CX statistical analysis each have their own focused repository.*
 > - **Problem:** Before a B2B email send, marketing cannot see whether a contact's company has an open complaint, a late ERP order, or a revoked consent sitting in separate tools.
 > - **How it works:** An importable n8n workflow (plus a zero-install browser tester) runs 8 rules across four exports (recipients, consents, support tickets, ERP orders) and splits the list into *Send*, *Hold* (whole company by VAT/domain) and *Ask a person* — never emailing customers or editing CRM records.
-> - **AI guardrail & verification:** Local or OpenAI-compatible AI reads only uncategorised open tickets, extracts structured triage metadata (`tipo`, `reparto` owner team, `urgenza`, verbatim `prova`), and **can only hold, never pass**. Verified on 48 dirty edge cases, 91 unit tests, 3,000 randomized 16-recipient sends (48,000 recipients), 30 hard multilingual tickets evaluated on both `qwen3.5:4b` and cloud `gpt-4o-mini`, and n8n 2.48.7 runs.
+> - **AI guardrail & verification:** Local or OpenAI-compatible AI reads only uncategorised open tickets, extracts structured triage metadata (`tipo`, `reparto` owner team, `urgenza`, verbatim `prova`), and **can only hold, never pass**. Verified on 48 dirty edge cases, 92 unit tests, 3,000 randomized 16-recipient sends (48,000 recipients), 30 hard multilingual tickets with ground-truth labels evaluated on both `qwen3.5:4b` and cloud `gpt-4o-mini` (`reparto`: 28/30, `urgenza`: 28/30), and n8n 2.48.7 runs.
 
 **Problema.** La newsletter parte alle 11. Chi la prepara non vede che un cliente in lista ha un reclamo aperto, uno aspetta un ordine in ritardo e uno ha ritirato il permesso: sono tre programmi diversi.
 
@@ -36,11 +36,12 @@ Il perché di ogni regola, e le stesse regole su HubSpot, Salesforce o un foglio
 
 ## Prove & CI
 
-- **91 unit test (`tests/regole.test.mjs`)**: 48 casi sporchi + 43 test su file mancanti/vecchi, risposte AI malformate/prompt-injection, instradamento per reparto/urgenza con fallback sicuro e parità 1:1 tra `docs/regole.js` e i nodi Code del workflow n8n.
+- **92 unit test (`tests/regole.test.mjs`)**: 48 casi sporchi + 44 test su file mancanti/vecchi, risposte AI malformate/prompt-injection, instradamento per reparto/urgenza con verifica rispetto ai valori attesi in `ai/casi.json` e parità 1:1 tra `docs/regole.js` e i nodi Code del workflow n8n.
 - **Fuzz test (`tests/casuali.mjs`)**: 3.000 micro-invii casuali da 16 destinatari (48.000 destinatari totali) — 0 destinatari passati per errore con revoca, reclamo aperto o ordine in ritardo.
-- **Valutazione AI su 30 testi difficili (IT/EN/DE) — locale vs cloud:**
+- **Valutazione AI su 30 testi difficili (IT/EN/DE, etichette attese in [`ai/casi.json`](ai/casi.json)) — locale vs cloud:**
   - `qwen3.5:4b` ([`ai/risultati.json`](ai/risultati.json)): 12/14 reclami fermati subito, 10/10 domande classificate correttamente, 0 falsi blocchi, 0 passati senza revisione.
-  - `gpt-4o-mini` ([`ai/risultati-gpt4omini.json`](ai/risultati-gpt4omini.json), `2026-12-08`, con instradamento `reparto` + `urgenza`): 11/14 reclami fermati subito (6 marcati `[urgenza alta]`), 10/10 domande corrette, 0 falsi blocchi, 0 passati senza revisione — e 3 reclami sottili (inclusa contestazione fattura `AI-08` instradata a `amministrazione`) intercettati dal guardrail umano (*sarebbero passati se l'AI potesse approvare l'invio*).
+  - `gpt-4o-mini` ([`ai/risultati-gpt4omini.json`](ai/risultati-gpt4omini.json), `2026-12-08`): 11/14 reclami fermati subito, 10/10 domande corrette, 0 falsi blocchi, 0 passati senza revisione (3 reclami sottili — inclusa contestazione fattura `AI-08` instradata ad `amministrazione` — intercettati dal guardrail umano).
+  - **Accuratezza misurata su `reparto` e `urgenza` (`gpt-4o-mini`, n = 30):** **`reparto` 28/30 (93,3%)** — errori su `AI-11` (scheda tecnica) e `AI-17` (ritiro valvole), instradati a `commerciale` invece di `assistenza`; **`urgenza` 28/30 (93,3%)** — errori su `AI-26` (perdita olio + prompt injection) e `AI-28` (minaccia escalation acquisti), marcati `normale` invece di `alta`. *(Il reparto `privacy_gdpr` non compare nei 30 ticket ed è coperto negli unit test.)*
 - **Evidenza empirica dietro due regole**:
   - Ordini in ritardo: su 95.639 recensioni reali Olist ([`ecommerce-cx-analytics`](https://github.com/errer441122/ecommerce-cx-analytics)), soddisfazione 82,7% in tempo vs 26,7% in ritardo.
   - Note di credito: analisi esplorativa in [`prove/nota-di-credito.md`](prove/nota-di-credito.md).

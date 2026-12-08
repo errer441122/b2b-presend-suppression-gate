@@ -78,6 +78,20 @@ test("i risultati dell'AI pubblicati corrispondono alle risposte registrate", ()
   for (const r of risultati) assert.equal(R.regolaAI(r, r.risposta, R.VALORI).ferma ? "ferma" : "decide una persona", r.esito, r.id);
   assert.equal(riepilogo.reclami_fermati_subito, risultati.filter((r) => r.atteso === "reclamo" && r.esito === "ferma").length);
 });
+test("ai/risultati-gpt4omini.json verifica anche reparto e urgenza contro ai/casi.json", () => {
+  const casi = new Map(JSON.parse(leggi("ai/casi.json")).map((c) => [c.id, c]));
+  const { riepilogo, risultati } = JSON.parse(leggi("ai/risultati-gpt4omini.json"));
+  assert.equal(risultati.length, casi.size);
+  for (const r of risultati) {
+    const att = casi.get(r.id);
+    assert.ok(att && att.reparto_atteso && att.urgenza_attesa, r.id);
+    assert.equal(R.regolaAI(r, r.risposta, R.VALORI).ferma ? "ferma" : "decide una persona", r.esito, r.id);
+    assert.equal(r.reparto_giusto, r.reparto === att.reparto_atteso, r.id);
+    assert.equal(r.urgenza_giusta, r.urgenza === att.urgenza_attesa, r.id);
+  }
+  assert.equal(riepilogo.reparto_giusti, risultati.filter((r) => r.reparto_giusto).length);
+  assert.equal(riepilogo.urgenza_giuste, risultati.filter((r) => r.urgenza_giusta).length);
+});
 
 // ---------- cosa cambia se cambia un dato (le prove della pagina)
 test("revoca del permesso: esce dalla lista Invia", () => {

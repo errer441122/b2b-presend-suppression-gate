@@ -30,8 +30,12 @@ for (const c of JSON.parse(leggi("ai/casi.json"))) {
   const risposta = await chiedi(c.testo), esito = regolaAI(c, risposta, VALORI);
   let parsed = {}; try { parsed = JSON.parse(risposta) || {}; } catch {}
   const letto = parsed.tipo || "";
-  risultati.push({ ...c, risposta, letto, reparto: parsed.reparto || "assistenza", urgenza: parsed.urgenza || "normale", esito: esito.ferma ? "ferma" : "decide una persona", chi: esito.chi });
-  console.log(c.id, c.atteso, "->", letto, `[${esito.chi}/${parsed.urgenza || "normale"}]`, "->", risultati.at(-1).esito);
+  const reparto = ["assistenza", "amministrazione", "commerciale", "privacy_gdpr"].includes(parsed.reparto) ? parsed.reparto : "assistenza";
+  const urgenza = ["alta", "normale"].includes(parsed.urgenza) ? parsed.urgenza : "normale";
+  const reparto_giusto = c.reparto_atteso ? reparto === c.reparto_atteso : null;
+  const urgenza_giusta = c.urgenza_attesa ? urgenza === c.urgenza_attesa : null;
+  risultati.push({ ...c, risposta, letto, reparto, urgenza, reparto_giusto, urgenza_giusta, esito: esito.ferma ? "ferma" : "decide una persona", chi: esito.chi });
+  console.log(c.id, c.atteso, "->", letto, `[rep:${reparto}${reparto_giusto === false ? "!=" + c.reparto_atteso : ""}|urg:${urgenza}${urgenza_giusta === false ? "!=" + c.urgenza_attesa : ""}]`, "->", risultati.at(-1).esito);
 }
 const reclami = risultati.filter((r) => r.atteso === "reclamo"), conta = (f) => risultati.filter(f).length;
 const riepilogo = { modello: MODELLO, data: new Date().toISOString().slice(0, 10), testi: risultati.length,
@@ -39,7 +43,11 @@ const riepilogo = { modello: MODELLO, data: new Date().toISOString().slice(0, 10
   domande: conta((r) => r.atteso === "domanda"), domande_proposte_giuste: conta((r) => r.atteso === "domanda" && ["domanda", "richiesta_commerciale"].includes(r.letto)),
   fermati_per_errore: conta((r) => r.atteso !== "reclamo" && r.esito === "ferma"),
   passati_senza_una_persona: 0, // per costruzione: regolaAI non restituisce mai "invia" (vedi i test)
-  sarebbero_passati_se_l_ai_potesse_decidere: conta((r) => r.atteso !== "domanda" && ["domanda", "richiesta_commerciale"].includes(r.letto)) };
+  sarebbero_passati_se_l_ai_potesse_decidere: conta((r) => r.atteso !== "domanda" && ["domanda", "richiesta_commerciale"].includes(r.letto)),
+  reparto_giusti: conta((r) => r.reparto_giusto === true),
+  reparto_errori: risultati.filter((r) => r.reparto_giusto === false).map((r) => `${r.id}(${r.reparto}!=${r.reparto_atteso})`),
+  urgenza_giuste: conta((r) => r.urgenza_giusta === true),
+  urgenza_errori: risultati.filter((r) => r.urgenza_giusta === false).map((r) => `${r.id}(${r.urgenza}!=${r.urgenza_attesa})`) };
 writeFileSync(new URL(OUT_FILE, qui), JSON.stringify({ riepilogo, risultati }, null, 1) + "\n");
 
 if (UPDATE_ESEMPIO) {
