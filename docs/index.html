@@ -64,6 +64,10 @@ details summary { cursor: pointer; font-weight: 600; color: var(--accent); width
 .lang-switch button:hover { color: var(--ink); }
 .lang-switch button[aria-pressed=true] { background: var(--accent); color: #fff; }
 footer { border-top: 1px solid var(--line); padding: 24px 0 44px; color: var(--ink-2); font-size: 14.5px; }
+.privacy { flex-basis: 100%; font-size: 13.5px; }
+.privacy summary { cursor: pointer; width: max-content; }
+.privacy p { margin: 8px 0 0; max-width: 80ch; }
+.privacy a { text-decoration: underline; }
 @media (max-width: 820px) { .flow { grid-template-columns: 1fr 1fr; } .flow li:nth-child(3) { border-left: 0; } .flow li:nth-child(n+3) { border-top: 1px solid var(--line); } .cols { grid-template-columns: 1fr; gap: 26px; } }
 @media (max-width: 640px) { .top nav { display: none; } }
 @media (max-width: 520px) { .flow { grid-template-columns: 1fr; } .flow li { border-left: 0; border-top: 1px solid var(--line); } .flow li:first-child { border-top: 0; } h1 { margin-top: 30px; } }
@@ -144,7 +148,7 @@ footer { border-top: 1px solid var(--line); padding: 24px 0 44px; color: var(--i
 </div>
 </section>
 </main>
-<footer><div class="wrap" data-i18n="footer">Riccardo Capanna, studente di Digital Marketing. Costruito con assistenti AI, che hanno scritto il codice. <a href="https://github.com/errer441122">GitHub</a> · <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a></div></footer>
+<footer><div class="wrap" data-i18n="footer">Riccardo Capanna, studente di Digital Marketing. Costruito con assistenti AI, che hanno scritto il codice. <a href="https://github.com/errer441122">GitHub</a> · <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a></div><div class="wrap"><details class="privacy"><summary>Privacy</summary><div data-i18n="privacy"><p>Niente cookie, statistiche o pubblicità: io non ricevo dati su chi visita. La pagina è ospitata su GitHub Pages, quindi quando la apri GitHub (GitHub, Inc.) riceve il tuo indirizzo IP e lo conserva per sicurezza, come <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">spiega GitHub</a>; alcuni file della pagina arrivano da raw.githubusercontent.com, sempre GitHub.</p><p>Se scegli una lingua (con i pulsanti EN/IT o da un link), la scelta resta salvata solo nel tuo browser (localStorage, <code>portfolio_lang</code>); la cancelli eliminando i dati di questo sito.</p><p>I file che carichi nello strumento vengono letti nel tuo browser e non vengono mai inviati.</p><p>Base giuridica: legittimo interesse a mostrare questo portfolio e a far funzionare gli strumenti che usi (art. 6, par. 1, lett. f GDPR). Domande: <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>. Puoi anche presentare reclamo al <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>. Aggiornata il 12 dicembre 2026.</p></div></details></div></footer>
 
 <script src="regole.js"></script>
 <script>
@@ -165,6 +169,7 @@ const ORIG = {};
 document.querySelectorAll("[data-i18n]").forEach((n) => { ORIG[n.dataset.i18n] = n.innerHTML; });
 const RG = "https://github.com/errer441122/ecommerce-cx-analytics/blob/main/";
 const TR = {
+  privacy: `<p>No cookies, no analytics, no ads: I receive no data about visitors. The page is hosted on GitHub Pages, so when you open it GitHub (GitHub, Inc.) receives your IP address and stores it for security, as <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages#data-collection">GitHub explains</a>; some of the page's files load from raw.githubusercontent.com, also GitHub.</p><p>If you choose a language (with the EN/IT buttons or a link), the choice is saved only in your browser (localStorage, <code>portfolio_lang</code>); clearing this site's data deletes it.</p><p>Files you load into the tool are read in your browser and never uploaded.</p><p>Legal basis: legitimate interest in showing this portfolio and running the tools you use (GDPR Art. 6(1)(f)). Questions: <a href="https://www.linkedin.com/in/riccardo-capanna-039a43415/">LinkedIn</a>. You can also complain to your data protection authority (in Italy, the <a href="https://www.garanteprivacy.it/">Garante</a>). Updated 12 December 2026.</p>`,
   brand: "Before the send",
   nav: '<a href="#prova">Example</a><a href="#regole">Rules</a><a href="#casi">Dirty cases</a><a href="#ai">AI</a><a href="#limiti">Limits</a><a href="https://github.com/errer441122/ecommerce-cx-analytics">GitHub</a>',
   h1: "Before a send: who to contact, who to hold, who decides",
@@ -209,7 +214,7 @@ function ORIG_TITLE() { return document.title; }
 const t = (k) => S[LANG][k];
 const code = (x) => S[LANG].codes[x] || x;
 const NOMI = new Proxy({}, { get: (_, k) => S[LANG].names[k] });
-const RAW = location.hostname.endsWith("github.io") ? "https://raw.githubusercontent.com/errer441122/ecommerce-cx-analytics/main/" : "../";
+const RAW = location.hostname.endsWith("github.io") ? "https://raw.githubusercontent.com/errer441122/b2b-presend-suppression-gate/main/" : "../";
 const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); n.append(...k.map((x) => (x instanceof Node ? x : String(x ?? "")))); return n; };
 const SCENE = [
   ["Situazione di partenza", (t) => t],
