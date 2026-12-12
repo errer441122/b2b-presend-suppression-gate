@@ -286,9 +286,9 @@ applyLang(LANG);
 
 const leggiFile = async (f) => { if (!f) return ""; const b = await f.arrayBuffer(); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
 $("go").addEventListener("click", async () => {
-  const f = $("f"), t = {}; for (const n of ["destinatari", "permessi", "ticket", "ordini"]) t[n] = await leggiFile(f.elements[n].files[0]);
+  const f = $("f"), dati = {}; for (const n of ["destinatari", "permessi", "ticket", "ordini"]) dati[n] = await leggiFile(f.elements[n].files[0]);
   const ora = new Date(), oggi = `${ora.getFullYear()}-${String(ora.getMonth() + 1).padStart(2, "0")}-${String(ora.getDate()).padStart(2, "0")}`;
-  const p = regoleFisse(t, oggi, f.elements.del.value), l = treListe(p, null);
+  const p = regoleFisse(dati, oggi, f.elements.del.value), l = treListe(p, null);
   [...$("scene").children].forEach((b) => b.setAttribute("aria-pressed", false));
   ultimoMsg = () => (p.blocchi.length ? t("notRun")(p.blocchi.join("; ")) : p.note.length ? t("notes")(p.note.join("; ")) : t("done"));
   $("moved").textContent = ultimoMsg();
